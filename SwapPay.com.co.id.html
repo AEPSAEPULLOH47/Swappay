@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwapPay - Jasa Tukar Saldo E-Wallet & Bank</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; padding-bottom: 70px; }
+        .gradient-bg { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); }
+        .tab-active { color: #4f46e5; border-top: 3px solid #4f46e5; }
+        .admin-tab-active { background-color: #4f46e5; color: white; }
+        .hidden { display: none; }
+        .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+        .qris-frame { border: 8px solid white; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .float-wa { position: fixed; bottom: 85px; right: 20px; z-index: 99; transition: all 0.3s; }
+        .float-wa:hover { transform: scale(1.1); }
+    </style>
+</head>
+<body class="transition-all duration-300">
+
+    <!-- WhatsApp Floating Button -->
+    <a href="https://wa.me/6285189303062?text=Halo%20Admin,%20saya%20ingin%20melakukan%20transaksi%20swap%20saldo." target="_blank" class="float-wa flex items-center justify-center w-14 h-14 bg-green-500 text-white rounded-full shadow-2xl">
+        <i class="fab fa-whatsapp text-3xl"></i>
+    </a>
+
+    <!-- Top Navigation -->
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="showSection('home')">
+                <i class="fas fa-exchange-alt text-indigo-600 text-2xl"></i>
+                <span class="text-xl font-bold text-gray-800 tracking-tight">SwapPay</span>
+            </div>
+            <div class="flex gap-3">
+                <div id="userBadge" class="hidden flex items-center gap-2 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100">
+                    <div class="w-6 h-6 bg-indigo-600 rounded-full flex items-center justify-center text-[10px] text-white" id="userInitial">U</div>
+                    <span class="text-xs font-bold text-indigo-700" id="userNameLabel">Member</span>
+                </div>
+                <div id="guestButtons">
+                    <button onclick="showSection('profile')" class="text-sm font-bold text-indigo-600 border border-indigo-200 px-4 py-1.5 rounded-full hover:bg-indigo-50">Masuk</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ADMIN DASHBOARD -->
+    <div id="ownerDashboard" class="hidden bg-gray-900 text-white py-10 px-4 min-h-screen">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex justify-between items-center mb-8 border-b border-gray-700 pb-4">
+                <h2 class="text-2xl font-bold text-indigo-400"><i class="fas fa-tools mr-2"></i>Admin Panel</h2>
+                <button onclick="logoutAdmin()" class="text-xs bg-red-600 px-4 py-2 rounded-lg font-bold">KELUAR ADMIN</button>
+            </div>
+            
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Config Utama -->
+                <div class="space-y-6">
+                    <div class="bg-gray-800 p-5 rounded-2xl border border-gray-700">
+                        <h3 class="font-bold text-sm mb-4 flex items-center gap-2 text-indigo-300"><i class="fas fa-university"></i> Rekening & QRIS</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-[10px] text-gray-400 uppercase font-bold">E-Wallet/Bank</label>
+                                <input type="text" id="ownerBank" class="w-full p-2.5 mt-1 rounded-lg bg-gray-900 border-none text-white text-sm" placeholder="Contoh: DANA">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-400 uppercase font-bold">Nomor Rekening/HP</label>
+                                <input type="text" id="ownerAccount" class="w-full p-2.5 mt-1 rounded-lg bg-gray-900 border-none text-white text-sm" placeholder="085189303062">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-400 uppercase font-bold">Atas Nama</label>
+                                <input type="text" id="ownerName" class="w-full p-2.5 mt-1 rounded-lg bg-gray-900 border-none text-white text-sm" placeholder="Nama Tertera">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-400 uppercase font-bold">URL Gambar QRIS</label>
+                                <input type="text" id="ownerQris" class="w-full p-2.5 mt-1 rounded-lg bg-gray-900 border-none text-white text-sm" placeholder="https://link-gambar-qris.jpg">
+                            </div>
+                            <div class="bg-gray-900 p-2 rounded-lg text-center">
+                                <p class="text-[9px] text-gray-500 mb-2 uppercase">Preview QRIS</p>
+                                <img id="adminQrisPreview" src="https://via.placeholder.com/150?text=QRIS" class="w-24 h-24 mx-auto rounded-lg object-contain bg-white p-1">
+                            </div>
+                            <button onclick="saveOwnerConfig()" class="w-full py-2.5 bg-indigo-600 text-white font-bold rounded-lg text-sm hover:bg-indigo-500 transition">Simpan Perubahan</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kelola Transaksi -->
+                <div class="lg:col-span-2 space-y-4">
+                    <div class="bg-gray-800 p-2 rounded-2xl border border-gray-700 flex gap-2">
+                        <button onclick="switchAdminTab('pending')" id="admin-tab-pending" class="flex-1 py-2 rounded-xl text-xs font-bold admin-tab-active transition">ANTREAN</button>
+                        <button onclick="switchAdminTab('done')" id="admin-tab-done" class="flex-1 py-2 rounded-xl text-xs font-bold text-gray-400 transition">BERHASIL</button>
+                        <button onclick="switchAdminTab('failed')" id="admin-tab-failed" class="flex-1 py-2 rounded-xl text-xs font-bold text-gray-400 transition">GAGAL</button>
+                    </div>
+
+                    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 min-h-[500px]">
+                        <div id="adminTxTitle" class="text-sm font-bold mb-6 text-gray-300 uppercase tracking-widest">Transaksi Pending</div>
+                        <div id="adminQueueList" class="space-y-3">
+                            <p class="text-center py-20 text-gray-500 italic">Memuat data...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUTH SECTION -->
+    <div id="authSection" class="hidden fixed inset-0 bg-white z-[110] p-6 overflow-y-auto">
+        <div class="max-w-md mx-auto pt-10">
+            <button onclick="showSection('home')" class="text-gray-400 mb-8"><i class="fas fa-arrow-left mr-2"></i> Kembali</button>
+            <div id="loginBox" class="space-y-6">
+                <h2 class="text-3xl font-black text-gray-800">Selamat Datang</h2>
+                <div class="space-y-4">
+                    <input type="tel" id="loginPhone" placeholder="Nomor WhatsApp (62...)" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                    <input type="password" id="loginPass" placeholder="Password" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                    <button onclick="handleLogin()" class="w-full py-4 bg-indigo-600 text-white font-black rounded-2xl shadow-lg">MASUK</button>
+                </div>
+                <p class="text-center text-sm text-gray-500">Belum punya akun? <button onclick="toggleAuthBox('register')" class="text-indigo-600 font-bold">Daftar</button></p>
+            </div>
+            <div id="registerBox" class="hidden space-y-6">
+                <h2 class="text-3xl font-black text-gray-800">Daftar Baru</h2>
+                <div class="space-y-4">
+                    <input type="text" id="regName" placeholder="Nama Lengkap" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                    <input type="tel" id="regPhone" placeholder="Nomor WhatsApp" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                    <input type="password" id="regPass" placeholder="Password" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                    <button onclick="handleRegister()" class="w-full py-4 bg-indigo-600 text-white font-black rounded-2xl shadow-lg">DAFTAR</button>
+                </div>
+                <p class="text-center text-sm text-gray-500 mt-4">Sudah punya akun? <button onclick="toggleAuthBox('login')" class="text-indigo-600 font-bold">Login</button></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div id="dashboardView">
+        <!-- LANDING PAGE -->
+        <div id="landingSection" class="section-content">
+            <header class="gradient-bg text-white py-20 px-4 text-center">
+                <div class="max-w-5xl mx-auto">
+                    <h1 class="text-4xl md:text-6xl font-extrabold mb-6">Solusi Tukar Saldo <br><span class="text-yellow-300">Non-Premium</span>.</h1>
+                    <p class="opacity-90 mb-10 text-lg">Tukar saldo DANA/OVO/GoPay belum KYC ke Bank atau E-Wallet lain.</p>
+                    <button onclick="showSection('profile')" class="bg-white text-indigo-600 px-10 py-5 rounded-2xl font-black shadow-xl">MULAI SEKARANG</button>
+                </div>
+            </header>
+        </div>
+
+        <!-- APP DASHBOARD -->
+        <div id="appSection" class="section-content hidden">
+            <!-- Hero Banner -->
+            <div class="max-w-5xl mx-auto px-4 mt-8">
+                <div class="bg-white rounded-3xl p-6 md:p-10 shadow-lg border border-indigo-50 flex flex-col md:flex-row items-center gap-8 mb-8 overflow-hidden relative">
+                    <div class="flex-1 z-10">
+                        <span class="bg-indigo-100 text-indigo-700 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest mb-4 inline-block">Website Terpercaya</span>
+                        <h2 class="text-3xl font-black text-gray-800 leading-tight mb-4">Proses transfer instan hanya 5 menit!</h2>
+                        <p class="text-gray-500 mb-6">Tukar saldo non-premium Anda dengan aman dan terjamin ke seluruh bank di Indonesia.</p>
+                        <div class="flex items-center gap-4">
+                            <div class="flex -space-x-3">
+                                <img class="w-8 h-8 rounded-full border-2 border-white bg-gray-200" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Felix">
+                                <img class="w-8 h-8 rounded-full border-2 border-white bg-gray-200" src="https://api.dicebear.com/7.x/avataaars/svg?seed=Aneka">
+                                <img class="w-8 h-8 rounded-full border-2 border-white bg-gray-200" src="https://api.dicebear.com/7.x/avataaars/svg?seed=John">
+                            </div>
+                            <span class="text-xs font-bold text-gray-400">1,200+ Transaksi Berhasil</span>
+                        </div>
+                    </div>
+                    <div class="flex-shrink-0 z-10 hidden md:block text-center">
+                        <div class="w-48 h-48 bg-indigo-50 rounded-full flex items-center justify-center">
+                            <i class="fas fa-shield-check text-indigo-600 text-7xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <main class="max-w-5xl mx-auto px-4 mb-20">
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="md:col-span-2 bg-white rounded-3xl shadow-xl p-6 md:p-10 border border-gray-100">
+                         <div class="space-y-6">
+                            <h3 class="text-xl font-black text-gray-800 flex items-center gap-2 mb-4">
+                                <i class="fas fa-exchange-alt text-indigo-600"></i> Form Swap Saldo
+                            </h3>
+                            
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div><label class="block text-[10px] font-bold text-gray-400 mb-2 uppercase">Sumber Saldo</label>
+                                <select id="sourceWallet" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none"><option value="Dana">DANA</option><option value="OVO">OVO</option><option value="GoPay">GoPay</option></select></div>
+                                <div><label class="block text-[10px] font-bold text-gray-400 mb-2 uppercase">Tujuan</label>
+                                <select id="targetWalletSelect" onchange="selectedTarget = this.value" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none"><option value="">Pilih Tujuan</option><option value="BCA">BCA</option><option value="Dana">DANA</option><option value="Mandiri">Mandiri</option><option value="GoPay">GoPay</option></select></div>
+                            </div>
+                            <input type="number" id="amount" placeholder="Nominal Kirim (Rp)" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-2xl text-xl font-bold outline-none">
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <input type="text" id="targetPhone" placeholder="Nomor HP/Rekening" class="p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                                <input type="text" id="targetName" placeholder="Nama Pemilik" class="p-4 bg-gray-50 border border-gray-200 rounded-2xl outline-none">
+                            </div>
+
+                            <!-- Warning Hubungi Admin -->
+                            <div class="bg-yellow-50 border border-yellow-200 p-4 rounded-2xl flex items-center gap-4">
+                                <div class="w-10 h-10 bg-yellow-400 text-white rounded-xl flex items-center justify-center flex-shrink-0 animate-pulse">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <p class="text-xs font-bold text-yellow-800">PENTING: Hubungi dulu admin ketika mau melakukan transaksi melalui WhatsApp untuk memastikan admin sedang online.</p>
+                            </div>
+
+                            <button onclick="processTransaction()" class="w-full py-5 bg-indigo-600 text-white font-black rounded-2xl shadow-lg hover:bg-indigo-700 transition">PROSES TRANSAKSI</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-3xl shadow-xl p-6 border-t-8 border-indigo-600 h-fit">
+                        <p class="text-xs font-bold text-gray-400 mb-4 uppercase">Estimasi Terima</p>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm"><span>Kirim</span> <span id="sumAmount">Rp 0</span></div>
+                            <div class="flex justify-between text-sm text-red-500"><span>Biaya (5%)</span> <span id="sumAdmin">- Rp 0</span></div>
+                            <div class="pt-4 border-t text-center"><span id="sumTotal" class="text-2xl font-black text-green-600">Rp 0</span></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <div id="historySection" class="section-content hidden max-w-5xl mx-auto p-4"><div id="userHistoryList" class="space-y-4"></div></div>
+        <div id="profileSection" class="section-content hidden max-w-5xl mx-auto p-4">
+            <div class="bg-white p-8 rounded-3xl shadow-xl">
+                <div class="flex items-center gap-4 mb-8">
+                    <div class="w-16 h-16 bg-indigo-600 text-white rounded-full flex items-center justify-center text-2xl font-bold" id="profileInitial">U</div>
+                    <div><h3 class="text-xl font-bold" id="profileName">Username</h3><p id="profilePhone" class="text-gray-500 text-sm"></p></div>
+                </div>
+                <div class="space-y-3">
+                    <button id="adminShortcut" onclick="checkOwnerAccess()" class="hidden w-full p-4 bg-gray-900 text-white rounded-2xl font-bold">PANEL ADMIN</button>
+                    <button onclick="showAdminRegister()" class="w-full p-4 bg-indigo-50 text-indigo-600 rounded-2xl font-bold">DAFTAR ADMIN</button>
+                    <button onclick="handleLogout()" class="w-full p-4 border text-red-600 rounded-2xl font-bold">LOGOUT</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around py-3 px-4 z-[90] md:max-w-md md:mx-auto md:rounded-t-3xl shadow-2xl">
+        <button onclick="showSection('home')" class="flex flex-col items-center gap-1 text-gray-400" id="tab-home"><i class="fas fa-home text-lg"></i><span class="text-[9px] font-bold">Home</span></button>
+        <button onclick="showSection('history')" class="flex flex-col items-center gap-1 text-gray-400" id="tab-history"><i class="fas fa-receipt text-lg"></i><span class="text-[9px] font-bold">Riwayat</span></button>
+        <button onclick="showSection('profile')" class="flex flex-col items-center gap-1 text-gray-400" id="tab-profile"><i class="fas fa-user-circle text-lg"></i><span class="text-[9px] font-bold" id="tabProfileLabel">Profil</span></button>
+    </div>
+
+    <!-- Modal Pembayaran -->
+    <div id="modal" class="fixed inset-0 bg-black/90 hidden flex items-center justify-center p-4 z-[100] backdrop-blur-md">
+        <div class="bg-white w-full max-w-md rounded-[40px] p-6 text-center transform transition-all scale-95 opacity-0" id="modalContent">
+            <h3 class="text-xl font-black mb-4">Selesaikan Pembayaran</h3>
+            <div class="qris-frame bg-white p-4 mb-6"><img id="displayQrisImage" src="" class="w-full aspect-square object-contain"></div>
+            <div class="bg-indigo-50 p-4 rounded-2xl mb-4 border border-indigo-100 text-center">
+                <p class="text-[10px] font-bold text-indigo-500 uppercase">Transfer Manual (<span id="displayBank"></span>)</p>
+                <p id="displayAccount" class="text-2xl font-black text-indigo-900">085189303062</p>
+                <p id="displayName" class="text-xs font-bold text-indigo-600 uppercase"></p>
+            </div>
+            <div class="bg-yellow-50 p-4 rounded-2xl mb-6"><p class="text-[10px] font-bold text-yellow-700">NOMINAL KIRIM</p><p id="finalAmount" class="text-3xl font-black">Rp 0</p></div>
+            <button onclick="confirmToWA()" class="w-full py-5 bg-green-500 text-white font-black rounded-2xl shadow-lg mb-3">KONFIRMASI WHATSAPP</button>
+            <button onclick="closeModal()" class="text-gray-400 text-xs font-bold">KEMBALI</button>
+        </div>
+    </div>
+
+    <script>
+        // -- STATE --
+        let currentUser = JSON.parse(localStorage.getItem('swappay_user_active')) || null;
+        let usersDB = JSON.parse(localStorage.getItem('swappay_users_db')) || []; 
+        let transactionQueue = JSON.parse(localStorage.getItem('swappay_tx')) || [];
+        let currentAdminTab = 'pending';
+        const feeRate = 0.05;
+        const adminWA = '6285189303062'; // WhatsApp Admin Utama
+        let selectedTarget = '';
+        let ownerConfig = JSON.parse(localStorage.getItem('swappay_owner')) || { 
+            bank: 'DANA', account: '085189303062', name: 'ADMIN SWAPPAY',
+            qris: 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=SwapPayOfficial'
+        };
+
+        // -- NAVIGATION --
+        function showSection(section) {
+            if(section === 'home') {
+                if(!currentUser) toggleView('landing');
+                else toggleView('app');
+            } else if(section === 'profile' || section === 'history') {
+                if(!currentUser) { document.getElementById('authSection').classList.remove('hidden'); toggleAuthBox('login'); return; }
+                toggleView(section);
+            }
+            document.querySelectorAll('button[id^="tab-"]').forEach(btn => btn.classList.remove('tab-active'));
+            const activeBtn = document.getElementById('tab-' + section);
+            if(activeBtn) activeBtn.classList.add('tab-active');
+        }
+
+        function toggleView(view) {
+            document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('ownerDashboard').classList.add('hidden');
+            if(view === 'landing') document.getElementById('landingSection').classList.remove('hidden');
+            if(view === 'app') document.getElementById('appSection').classList.remove('hidden');
+            if(view === 'history') { document.getElementById('historySection').classList.remove('hidden'); renderHistory(); }
+            if(view === 'profile') { document.getElementById('profileSection').classList.remove('hidden'); renderProfile(); }
+        }
+
+        // -- AUTH --
+        function toggleAuthBox(type) {
+            ['login','register'].forEach(t => {
+                const box = document.getElementById(t+'Box');
+                if(box) box.classList.add('hidden');
+            });
+            document.getElementById(type+'Box').classList.remove('hidden');
+        }
+        function handleRegister() {
+            const n = document.getElementById('regName').value;
+            const p = document.getElementById('regPhone').value;
+            const s = document.getElementById('regPass').value;
+            if(!n || !p || !s) return alert("Lengkapi data!");
+            const u = { name:n, phone:p, pass:s, role:'user', verified:true };
+            usersDB.push(u); localStorage.setItem('swappay_users_db', JSON.stringify(usersDB));
+            currentUser = u; localStorage.setItem('swappay_user_active', JSON.stringify(u));
+            updateAuthUI(); showSection('home');
+        }
+        function handleLogin() {
+            const p = document.getElementById('loginPhone').value;
+            const s = document.getElementById('loginPass').value;
+            const u = usersDB.find(x => x.phone === p && x.pass === s);
+            if(u) { currentUser = u; localStorage.setItem('swappay_user_active', JSON.stringify(u)); updateAuthUI(); showSection('home'); } else alert("Data salah!");
+        }
+        function handleLogout() { currentUser = null; localStorage.removeItem('swappay_user_active'); updateAuthUI(); showSection('home'); }
+
+        // -- SWAP LOGIC --
+        document.getElementById('amount').addEventListener('input', (e) => {
+            const v = parseInt(e.target.value) || 0;
+            const f = Math.round(v * feeRate);
+            document.getElementById('sumAmount').innerText = `Rp ${v.toLocaleString('id-ID')}`;
+            document.getElementById('sumAdmin').innerText = `- Rp ${f.toLocaleString('id-ID')}`;
+            document.getElementById('sumTotal').innerText = `Rp ${(v-f > 0 ? v-f : 0).toLocaleString('id-ID')}`;
+        });
+
+        function processTransaction() {
+            const a = parseInt(document.getElementById('amount').value);
+            const p = document.getElementById('targetPhone').value;
+            const n = document.getElementById('targetName').value;
+            if(!a || !p || !n || !selectedTarget) return alert("Data tidak lengkap!");
+            const tx = { id:'TX-'+Date.now(), userPhone:currentUser.phone, date:new Date().toLocaleString(), amount:a, target:selectedTarget, phone:p, name:n, status:'pending' };
+            transactionQueue.unshift(tx); localStorage.setItem('swappay_tx', JSON.stringify(transactionQueue));
+            
+            document.getElementById('displayBank').innerText = ownerConfig.bank;
+            document.getElementById('displayAccount').innerText = ownerConfig.account;
+            document.getElementById('displayName').innerText = `A/N: ${ownerConfig.name}`;
+            document.getElementById('displayQrisImage').src = ownerConfig.qris;
+            document.getElementById('finalAmount').innerText = `Rp ${a.toLocaleString('id-ID')}`;
+            const m = document.getElementById('modal');
+            m.classList.remove('hidden'); setTimeout(()=>document.getElementById('modalContent').classList.remove('scale-95','opacity-0'),50);
+        }
+        function closeModal() { document.getElementById('modalContent').classList.add('scale-95','opacity-0'); setTimeout(()=>document.getElementById('modal').classList.add('hidden'),300); }
+        function confirmToWA() { 
+            const tx = transactionQueue[0];
+            const text = `*KONFIRMASI SWAP*%0AID: ${tx.id}%0ANominal: Rp ${tx.amount.toLocaleString('id-ID')}%0ATarget: ${tx.target} - ${tx.phone}`;
+            window.open(`https://wa.me/${adminWA}?text=${text}`,'_blank'); 
+        }
+
+        // -- ADMIN PANEL --
+        function checkOwnerAccess() {
+            if(currentUser.role === 'admin') {
+                toggleView('none'); document.getElementById('ownerDashboard').classList.remove('hidden');
+                document.getElementById('ownerBank').value = ownerConfig.bank;
+                document.getElementById('ownerAccount').value = ownerConfig.account;
+                document.getElementById('ownerName').value = ownerConfig.name;
+                document.getElementById('ownerQris').value = ownerConfig.qris;
+                document.getElementById('adminQrisPreview').src = ownerConfig.qris;
+                switchAdminTab('pending');
+            }
+        }
+        function switchAdminTab(tab) {
+            currentAdminTab = tab;
+            document.querySelectorAll('button[id^="admin-tab-"]').forEach(btn => btn.classList.remove('admin-tab-active', 'text-white'));
+            const activeBtn = document.getElementById('admin-tab-' + tab);
+            activeBtn.classList.add('admin-tab-active', 'text-white');
+            document.getElementById('adminTxTitle').innerText = `Transaksi ${tab.toUpperCase()}`;
+            renderAdminQueue();
+        }
+        function renderAdminQueue() {
+            const list = document.getElementById('adminQueueList');
+            const filtered = transactionQueue.filter(tx => tx.status === currentAdminTab);
+            list.innerHTML = filtered.map(tx => `
+                <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 flex justify-between items-center">
+                    <div>
+                        <p class="text-[10px] text-gray-400">${tx.date} | ${tx.id}</p>
+                        <p class="font-bold">Rp ${tx.amount.toLocaleString('id-ID')} ke ${tx.target}</p>
+                        <p class="text-[11px] text-gray-500">${tx.name} (${tx.phone})</p>
+                    </div>
+                    <div class="flex gap-2">
+                        ${currentAdminTab === 'pending' ? `
+                            <button onclick="updateStatus('${tx.id}','done')" class="bg-green-600 px-3 py-1 rounded text-xs">OK</button>
+                            <button onclick="updateStatus('${tx.id}','failed')" class="bg-red-600 px-3 py-1 rounded text-xs">FAIL</button>
+                        ` : `
+                            <button onclick="updateStatus('${tx.id}','pending')" class="bg-gray-600 px-3 py-1 rounded text-xs">RESET</button>
+                        `}
+                    </div>
+                </div>
+            `).join('') || `<p class="text-center py-20 text-gray-600 italic">Tidak ada data.</p>`;
+        }
+        function updateStatus(id, s) {
+            const t = transactionQueue.find(x => x.id === id);
+            if(t) { t.status = s; localStorage.setItem('swappay_tx', JSON.stringify(transactionQueue)); renderAdminQueue(); }
+        }
+        function saveOwnerConfig() {
+            ownerConfig = { bank: document.getElementById('ownerBank').value, account: document.getElementById('ownerAccount').value, name: document.getElementById('ownerName').value, qris: document.getElementById('ownerQris').value };
+            localStorage.setItem('swappay_owner', JSON.stringify(ownerConfig));
+            document.getElementById('adminQrisPreview').src = ownerConfig.qris;
+            alert("Disimpan!");
+        }
+
+        // -- HELPERS --
+        function updateAuthUI() {
+            const h = !!currentUser;
+            document.getElementById('userBadge').classList.toggle('hidden', !h);
+            document.getElementById('guestButtons').classList.toggle('hidden', h);
+            document.getElementById('tabProfileLabel').innerText = h ? "Profil" : "Login";
+        }
+        function renderProfile() {
+            document.getElementById('profileName').innerText = currentUser.name;
+            document.getElementById('profilePhone').innerText = currentUser.phone;
+            document.getElementById('profileInitial').innerText = currentUser.name[0];
+            document.getElementById('adminShortcut').classList.toggle('hidden', currentUser.role !== 'admin');
+        }
+        function renderHistory() {
+            const list = document.getElementById('userHistoryList');
+            const myTx = transactionQueue.filter(t => t.userPhone === currentUser.phone);
+            list.innerHTML = myTx.map(t => `
+                <div class="p-4 bg-white rounded-2xl border flex justify-between items-center shadow-sm">
+                    <div>
+                        <p class="text-[9px] text-gray-400 font-bold">${t.date}</p>
+                        <p class="font-bold text-gray-800">Rp ${t.amount.toLocaleString('id-ID')} → ${t.target}</p>
+                    </div>
+                    <span class="text-[10px] font-black px-3 py-1 rounded-full ${t.status==='done'?'bg-green-100 text-green-600':t.status==='failed'?'bg-red-100 text-red-600':'bg-orange-100 text-orange-600'} uppercase">${t.status}</span>
+                </div>
+            `).join('') || `<p class="text-center py-20 text-gray-400">Belum ada riwayat.</p>`;
+        }
+        function showAdminRegister() {
+            if(prompt("Kode Akses Admin?")==="ADMIN-SECRET") {
+                currentUser.role="admin";
+                const u = usersDB.find(u=>u.phone===currentUser.phone);
+                if(u) u.role="admin";
+                localStorage.setItem('swappay_users_db', JSON.stringify(usersDB));
+                localStorage.setItem('swappay_user_active', JSON.stringify(currentUser));
+                renderProfile(); alert("Admin Aktif!");
+            }
+        }
+
+        window.onload = () => { updateAuthUI(); showSection('home'); };
+    </script>
+</body>
+</html>
